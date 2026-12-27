@@ -1,50 +1,67 @@
 package com.velora.booking.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.velora.booking.entity.Appointment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
 
+/**
+ * Sends booking emails via Brevo's transactional HTTPS API (port 443).
+ * Uses HTTPS instead of SMTP because some hosts block outbound SMTP ports.
+ */
 @Service
 public class EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEE, d MMM yyyy");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a");
+    private static final URI BREVO_API = URI.create("https://api.brevo.com/v3/smtp/email");
 
-    private final JavaMailSender mailSender;
+    private final ObjectMapper objectMapper;
+    private final HttpClient httpClient;
     private final boolean enabled;
+    private final String apiKey;
     private final String from;
     private final String fromName;
 
     public EmailService(
-            JavaMailSender mailSender,
+            ObjectMapper objectMapper,
             @Value("${app.mail.enabled:true}") boolean enabled,
-            @Value("${spring.mail.username:}") String username,
-            @Value("${spring.mail.password:}") String password,
+            @Value("${app.mail.api-key:}") String apiKey,
             @Value("${app.mail.from:no-reply@velora.local}") String from,
             @Value("${app.mail.from-name:Velora Salon}") String fromName
     ) {
-        if (enabled && (username.isBlank() || password.isBlank())) {
+        if (enabled && (apiKey == null || apiKey.isBlank())) {
             throw new IllegalStateException(
-                    "MAIL_ENABLED=true requires MAIL_USERNAME and MAIL_PASSWORD (Brevo SMTP key). "
-                            + "Set them, or set MAIL_ENABLED=false to disable confirmation emails."
+                    "MAIL_ENABLED=true requires MAIL_API_KEY (Brevo API key). "
+                            + "Set it, or set MAIL_ENABLED=false to disable confirmation emails."
             );
         }
-        this.mailSender = mailSender;
+        this.objectMapper = objectMapper;
         this.enabled = enabled;
+        this.apiKey = apiKey;
         this.from = from;
         this.fromName = fromName;
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
     }
 
     public void sendBookingConfirmation(Appointment appointment) {
         send(
                 appointment.getEmail(),
+                appointment.getCustomerName(),
                 "Booking confirmed - " + appointment.getReferenceCode(),
                 """
                 Hi %s,
@@ -77,6 +94,7 @@ public class EmailService {
     public void sendBookingCancelled(Appointment appointment) {
         send(
                 appointment.getEmail(),
+                appointment.getCustomerName(),
                 "Booking cancelled - " + appointment.getReferenceCode(),
                 """
                 Hi %s,
@@ -103,7 +121,7 @@ public class EmailService {
         );
     }
 
-    private void send(String to, String subject, String text) {
+    private void send(String to, String toName, String subject, String text) {
         if (!enabled) {
             log.info("Email disabled; skipping '{}' to {}", subject, to);
             return;
@@ -112,13 +130,27 @@ public class EmailService {
             return;
         }
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(from);
-            message.setTo(to.trim());
-            message.setSubject(subject);
-            message.setText(text);
-            mailSender.send(message);
-            log.info("Sent '{}' to {}", subject, to);
+            Map<String, Object> payload = Map.of(
+                    "sender", Map.of("name", fromName, "email", from),
+                    "to", List.of(Map.of("email", to.trim(), "name", toName == null ? "" : toName.trim())),
+                    "subject", subject,
+                    "textContent", text
+            );
+
+            HttpRequest request = HttpRequest.newBuilder(BREVO_API)
+                    .timeout(Duration.ofSeconds(10))
+                    .header("accept", "application/json")
+                    .header("content-type", "application/json")
+                    .header("api-key", apiKey)
+                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                log.info("Sent '{}' to {} (status {})", subject, to, response.statusCode());
+            } else {
+                log.warn("Could not send '{}' to {}: HTTP {} {}", subject, to, response.statusCode(), response.body());
+            }
         } catch (Exception e) {
             // Do not fail the booking if email delivery fails.
             log.warn("Could not send '{}' to {}: {}", subject, to, e.getMessage());

@@ -8,7 +8,7 @@ Use this before pushing or demoing the project.
 ```powershell
 Copy-Item .env.example .env
 # Edit .env: set DB_PASSWORD, VELORA_ADMIN_EMAIL, VELORA_ADMIN_PASSWORD,
-# and Brevo SMTP values (MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM)
+# and Brevo values (MAIL_API_KEY, MAIL_FROM)
 docker compose up --build
 ```
 - App: http://localhost:3000
@@ -69,19 +69,16 @@ Log in with the admin email/password you configured.
 
 ## 5. Email confirmation (required for the full demo)
 
-The backend sends a confirmation email on booking and a cancellation email when a booking is cancelled. Brevo SMTP must be configured before starting:
+The backend sends a confirmation email on booking and a cancellation email when a booking is cancelled (via Brevo's HTTPS API, so it works on hosts that block SMTP).
 
-1. Create a Brevo account and an SMTP key (Brevo dashboard -> SMTP & API).
+1. Create a Brevo account and an API key (Brevo dashboard -> SMTP & API -> API Keys -> Generate).
 2. Verify a sender address in Brevo (Senders -> verify a single sender).
 3. In `.env` set:
    - `MAIL_ENABLED=true`
-   - `MAIL_HOST=smtp-relay.brevo.com`
-   - `MAIL_PORT=587`
-   - `MAIL_USERNAME=<your Brevo SMTP login>`
-   - `MAIL_PASSWORD=<your Brevo SMTP key>`
+   - `MAIL_API_KEY=<your Brevo API key>`
    - `MAIL_FROM=<a sender you verified in Brevo>`
    - `MAIL_FROM_NAME=Velora Salon`
-4. Start / restart the app. If credentials are missing, the backend refuses to start with a clear error.
+4. Start / restart the app. If `MAIL_API_KEY` is missing while enabled, the backend refuses to start with a clear error.
 5. Make a booking with your own email and confirm the confirmation email arrives (also check spam). Cancel it and confirm the cancellation email arrives too.
 
 ## 6. Automated checks
