@@ -33,8 +33,7 @@ export type Appointment = {
   id: number;
   referenceCode: string;
   customerName: string;
-  phone: string;
-  email: string | null;
+  email: string;
   serviceId: number | null;
   serviceName: string;
   servicePrice: number | null;

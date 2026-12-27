@@ -1,6 +1,6 @@
 import type { Appointment, AppointmentStatus, AvailabilitySlot, ServiceItem, StaffMember } from './types';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -34,18 +34,22 @@ export const api = {
     appointmentDate: string;
     startTime: string;
     customerName: string;
-    phone: string;
-    email?: string;
+    email: string;
     notes?: string;
   }) =>
     request<Appointment>('/api/public/appointments', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  lookupAppointment: (reference: string, phone: string) => {
-    const params = new URLSearchParams({ reference, phone });
+  lookupAppointment: (reference: string, email: string) => {
+    const params = new URLSearchParams({ reference, email });
     return request<Appointment>(`/api/public/appointments/lookup?${params}`);
   },
+  cancelAppointment: (reference: string, email: string) =>
+    request<Appointment>('/api/public/appointments/cancel', {
+      method: 'POST',
+      body: JSON.stringify({ reference, email }),
+    }),
   adminLogin: (email: string, password: string) =>
     request<{ token: string; name: string; email: string; expiresAt: string }>('/api/auth/admin/login', {
       method: 'POST',

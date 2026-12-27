@@ -1,86 +1,108 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { api } from '../api';
 import { business } from '../business';
+import type { ServiceItem } from '../types';
 
 export default function HomePage() {
+  const [services, setServices] = useState<ServiceItem[]>([]);
+
+  useEffect(() => {
+    api.getServices().then(setServices).catch(() => setServices([]));
+  }, []);
+
   return (
     <>
-      <section className="hero page-width">
-        <div className="hero-copy">
-          <span className="eyebrow">Boralesgamuwa · {business.category} · Online appointments</span>
-          <h1>Plan your next Max Salon visit before you arrive.</h1>
-          <p>
-            Browse services, choose an available time and receive a booking reference — while the salon team manages
-            the day from one simple dashboard.
-          </p>
+      <section className="hero">
+        <img className="hero-photo" src={business.heroImage} alt="Velora Salon interior" />
+        <div className="hero-shade" />
+        <div className="hero-content page-width">
+          <span className="eyebrow">{business.name} · Colombo 05</span>
+          <h1>Skip the salon wait.</h1>
+          <p>Book your slot online and arrive when it's your turn.</p>
           <div className="hero-actions">
-            <Link className="button" to="/book">Book an appointment</Link>
-            <a className="button button-secondary" href={`https://wa.me/${business.phoneE164}`} target="_blank" rel="noreferrer">
-              WhatsApp salon
+            <Link className="button button-light" to="/book">Book an appointment</Link>
+            <a
+              className="button button-outline-light"
+              href={`https://wa.me/${business.phoneE164}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              WhatsApp us
             </a>
           </div>
-          <div className="trust-row">
-            <div><strong>9:00 AM</strong><span>Opening time shown on listing</span></div>
-            <div><strong>Call / WhatsApp</strong><span>{business.phoneDisplay}</span></div>
-            <div><strong>{business.googleRating} ★</strong><span>{business.googleReviewCount} reviews in supplied listing</span></div>
-          </div>
-        </div>
-
-        <div className="hero-visual">
-          <img className="hero-photo" src={business.heroImage} alt="Inside Max Salon in Boralesgamuwa" />
-          <div className="hero-overlay">
-            <img src={business.logoImage} alt="" aria-hidden="true" />
-            <div>
-              <span className="eyebrow">Visit us</span>
-              <h2>{business.name}</h2>
-              <p>{business.address}</p>
-              <a className="text-link" href={business.mapUrl} target="_blank" rel="noreferrer">Open directions →</a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="section page-width salon-section">
-        <div className="salon-story">
-          <span className="eyebrow">Built for this business</span>
-          <h2>A booking system shaped around how Max Salon already serves customers.</h2>
-          <p>
-            Customers currently visit, wait, call or use WhatsApp. This prototype adds a structured appointment option
-            without removing those familiar ways of contacting the salon.
-          </p>
-          <div className="listing-card">
-            <span>{business.category}</span>
-            <strong>{business.address}</strong>
-            <a href={`tel:${business.phoneDisplay.replace(/\s/g, '')}`}>{business.phoneDisplay}</a>
-          </div>
-        </div>
-        <div className="salon-gallery">
-          <figure className="gallery-logo">
-            <img src={business.logoImage} alt="Max Salon logo" />
-          </figure>
-          <figure className="gallery-interior">
-            <img src={business.interiorImage} alt="Max Salon interior" />
-          </figure>
         </div>
       </section>
 
       <section className="section page-width">
-        <div className="section-heading">
-          <span className="eyebrow">A clearer appointment workflow</span>
-          <h2>Less waiting for customers. Less booking confusion for staff.</h2>
+        <div className="section-head">
+          <div>
+            <span className="eyebrow">Services</span>
+            <h2>What we offer</h2>
+          </div>
+          <Link className="text-link" to="/services">View full catalogue →</Link>
         </div>
-        <div className="feature-grid">
-          <article className="feature-card"><span>01</span><h3>Browse services</h3><p>Customers can understand available services before calling or arriving.</p></article>
-          <article className="feature-card"><span>02</span><h3>Choose an open slot</h3><p>The backend checks staff schedules and existing appointments before offering a time.</p></article>
-          <article className="feature-card"><span>03</span><h3>Manage the day</h3><p>Staff can confirm bookings and move appointments through the workflow from one dashboard.</p></article>
+        <div className="home-services">
+          {services.map((service) => (
+            <article key={service.id} className="home-service-card">
+              <div>
+                <span className="service-duration">{service.durationMinutes} min</span>
+                <h3>{service.name}</h3>
+                <p>{service.description}</p>
+              </div>
+              <div className="home-service-footer">
+                <strong>{service.price != null ? `LKR ${service.price.toLocaleString()}` : 'Contact for price'}</strong>
+                <Link className="text-link" to={`/book?service=${service.id}`}>Book →</Link>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
-      <section className="section page-width callout">
-        <div>
-          <span className="eyebrow">Already booked?</span>
-          <h2>Check your appointment using your reference and phone number.</h2>
+      <section className="section gallery-section">
+        <div className="page-width">
+          <div className="section-head">
+            <div>
+              <span className="eyebrow">Our work</span>
+              <h2>A look inside Velora</h2>
+            </div>
+          </div>
+          <div className="work-grid">
+            <figure className="work-tile work-tile-feature">
+              <img src="/images/work-haircut.jpg" alt="Precision haircut and styling" />
+              <figcaption>Cuts &amp; styling</figcaption>
+            </figure>
+            <figure className="work-tile work-tile-top">
+              <img src="/images/work-styling.jpg" alt="Hair finishing at the salon" />
+              <figcaption>Blow-dry &amp; finish</figcaption>
+            </figure>
+            <figure className="work-tile work-tile-wide">
+              <img src="/images/work-spa.jpg" alt="Relaxing treatment" />
+              <figcaption>Care &amp; massage</figcaption>
+            </figure>
+          </div>
         </div>
-        <Link className="button" to="/booking">Find my booking</Link>
+      </section>
+
+      <section className="section page-width">
+        <div className="visit-grid">
+          <div className="visit-info">
+            <span className="eyebrow">Visit us</span>
+            <h2>Find us in Colombo 05</h2>
+            <dl className="visit-list">
+              <div><dt>Address</dt><dd>{business.address}</dd></div>
+              <div><dt>Hours</dt><dd>{business.openingHours}</dd></div>
+              <div><dt>Phone</dt><dd><a href={`tel:${business.phoneDisplay.replace(/\s/g, '')}`}>{business.phoneDisplay}</a></dd></div>
+            </dl>
+            <div className="inline-actions">
+              <Link className="button" to="/book">Book an appointment</Link>
+              <a className="button button-secondary" href={`https://wa.me/${business.phoneE164}`} target="_blank" rel="noreferrer">WhatsApp us</a>
+            </div>
+          </div>
+          <figure className="visit-photo">
+            <img src="/images/work-salon.jpg" alt="Velora Salon styling area" loading="lazy" />
+          </figure>
+        </div>
       </section>
     </>
   );

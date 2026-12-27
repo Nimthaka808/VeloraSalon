@@ -1,0 +1,60 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_DATABASE: velora
+      TZ: Asia/Colombo
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      DB_URL: jdbc:mysql://db:3306/velora?createDatabaseIfNotExist=true&serverTimezone=Asia/Colombo
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      APP_ORIGINS: ${APP_ORIGINS:-http://localhost:3000}
+      APP_TRUST_PROXY: "true"
+      VELORA_ADMIN_NAME: ${VELORA_ADMIN_NAME:-Velora Salon Admin}
+      VELORA_ADMIN_EMAIL: ${VELORA_ADMIN_EMAIL:?Set VELORA_ADMIN_EMAIL in .env}
+      VELORA_ADMIN_PASSWORD: ${VELORA_ADMIN_PASSWORD:?Set VELORA_ADMIN_PASSWORD in .env}
+      ADMIN_SESSION_HOURS: ${ADMIN_SESSION_HOURS:-12}
+      MAIL_ENABLED: ${MAIL_ENABLED:-true}
+      MAIL_HOST: ${MAIL_HOST:-smtp-relay.brevo.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@velora.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Velora Salon}
+      TZ: Asia/Colombo
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BACKEND_UPSTREAM: http://backend:8080
+    ports:
+      - "127.0.0.1:3000:80"
+
+volumes:
+  mysql_data:

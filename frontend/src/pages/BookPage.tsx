@@ -16,10 +16,10 @@ export default function BookPage() {
   const [selectedSlot, setSelectedSlot] = useState<AvailabilitySlot | null>(null);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [customerName, setCustomerName] = useState('');
-  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<Appointment | null>(null);
 
   useEffect(() => {
@@ -60,6 +60,7 @@ export default function BookPage() {
       return;
     }
     setError('');
+    setSubmitting(true);
     try {
       const result = await api.createAppointment({
         serviceId: Number(serviceId),
@@ -67,13 +68,14 @@ export default function BookPage() {
         appointmentDate: date,
         startTime: selectedSlot.startTime,
         customerName,
-        phone,
-        email: email || undefined,
+        email,
         notes: notes || undefined,
       });
       setCreated(result);
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -84,7 +86,7 @@ export default function BookPage() {
           <span className="success-icon">✓</span>
           <span className="eyebrow">Appointment booked</span>
           <h1>You're booked for {created.serviceName}.</h1>
-          <p>Keep this reference. You can use it with your phone number to check the booking later.</p>
+          <p>A confirmation email has been sent to <strong>{created.email}</strong>. Keep this reference to view or cancel your booking.</p>
           <div className="booking-reference">{created.referenceCode}</div>
           <dl className="booking-details">
             <div><dt>Date</dt><dd>{created.appointmentDate}</dd></div>
@@ -160,16 +162,15 @@ export default function BookPage() {
         </div>
 
         <div className="form-section">
-          <div className="form-section-title"><span>3</span><div><strong>Your details</strong><small>Used to identify and contact you about the booking.</small></div></div>
-          <div className="two-column">
-            <label>Name<input value={customerName} onChange={(e) => setCustomerName(e.target.value)} required maxLength={120} /></label>
-            <label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} required maxLength={30} /></label>
-          </div>
-          <label>Email (optional)<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={160} /></label>
+          <div className="form-section-title"><span>3</span><div><strong>Your details</strong><small>We'll use your email for the booking confirmation and lookup.</small></div></div>
+          <label>Name<input value={customerName} onChange={(e) => setCustomerName(e.target.value)} required minLength={2} maxLength={120} /></label>
+          <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={160} placeholder="you@example.com" /></label>
           <label>Notes (optional)<textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={500} placeholder="Anything the salon should know?" /></label>
         </div>
 
-        <button className="button button-full" type="submit" disabled={!selectedSlot}>Confirm appointment</button>
+        <button className="button button-full" type="submit" disabled={!selectedSlot || submitting}>
+          {submitting ? 'Booking...' : 'Confirm appointment'}
+        </button>
       </form>
     </section>
   );

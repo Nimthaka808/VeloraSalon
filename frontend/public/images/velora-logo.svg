@@ -1,0 +1,18 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Velora Salon logo">
+  <defs>
+    <style>
+      .bg { fill: #f6f1ea; }
+      .ink { fill: #1c1b19; }
+      .gold { fill: #b88a5b; }
+      .word { font-family: Georgia, 'Times New Roman', serif; }
+    </style>
+  </defs>
+  <rect class="bg" width="512" height="512" rx="48"/>
+  <circle cx="256" cy="210" r="118" fill="none" stroke="#d8cfc2" stroke-width="2"/>
+  <circle cx="256" cy="210" r="88" fill="none" stroke="#b88a5b" stroke-width="2"/>
+  <path class="gold" d="M256 118l10 28 30 2-24 18 9 29-25-17-25 17 9-29-24-18 30-2z"/>
+  <text class="ink word" x="256" y="252" text-anchor="middle" font-size="72" letter-spacing="4">VELORA</text>
+  <text class="ink word" x="256" y="292" text-anchor="middle" font-size="20" letter-spacing="12">SALON</text>
+  <line x1="156" y1="346" x2="356" y2="346" stroke="#b88a5b" stroke-width="1.5"/>
+  <text class="ink word" x="256" y="388" text-anchor="middle" font-size="16" letter-spacing="6">BEAUTY &amp; CARE</text>
+</svg>

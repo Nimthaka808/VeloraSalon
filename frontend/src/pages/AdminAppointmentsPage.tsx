@@ -5,14 +5,16 @@ import type { Appointment, AppointmentStatus } from '../types';
 const statuses: AppointmentStatus[] = ['BOOKED', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
 
 export default function AdminAppointmentsPage() {
-  const token = localStorage.getItem('maxSalonAdminToken') || '';
+  const token = localStorage.getItem('veloraAdminToken') || '';
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [dateFilter, setDateFilter] = useState('');
   const [error, setError] = useState('');
 
   const load = () => api.getAdminAppointments(token).then(setAppointments).catch((e: Error) => setError(e.message));
-  useEffect(load, [token]);
+  useEffect(() => {
+    load();
+  }, [token]);
 
   const filtered = useMemo(() => appointments.filter((a) =>
     (statusFilter === 'ALL' || a.status === statusFilter) && (!dateFilter || a.appointmentDate === dateFilter)
@@ -44,7 +46,7 @@ export default function AdminAppointmentsPage() {
             {filtered.map((a) => (
               <tr key={a.id}>
                 <td><strong>{a.appointmentDate}</strong><small>{a.startTime.slice(0, 5)}–{a.endTime.slice(0, 5)}</small></td>
-                <td><strong>{a.customerName}</strong><small>{a.phone}</small></td>
+                <td><strong>{a.customerName}</strong><small>{a.email}</small></td>
                 <td>{a.serviceName}</td>
                 <td>{a.staffName}</td>
                 <td><code>{a.referenceCode}</code></td>

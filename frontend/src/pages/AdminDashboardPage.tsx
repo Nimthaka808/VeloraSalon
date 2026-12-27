@@ -6,7 +6,7 @@ import type { Appointment } from '../types';
 export default function AdminDashboardPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [error, setError] = useState('');
-  const token = localStorage.getItem('maxSalonAdminToken') || '';
+  const token = localStorage.getItem('veloraAdminToken') || '';
   const today = new Date().toISOString().split('T')[0];
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div>
-      <div className="admin-page-header"><div><span className="eyebrow">Dashboard</span><h1>Good day, {localStorage.getItem('maxSalonAdminName') || 'team'}.</h1></div><Link className="button" to="/admin/appointments">Manage appointments</Link></div>
+      <div className="admin-page-header"><div><span className="eyebrow">Dashboard</span><h1>Good day, {localStorage.getItem('veloraAdminName') || 'team'}.</h1></div><Link className="button" to="/admin/appointments">Manage appointments</Link></div>
       {error && <div className="alert alert-error">{error}</div>}
       <div className="stat-grid">
         <article><span>Today's bookings</span><strong>{stats.today}</strong></article>

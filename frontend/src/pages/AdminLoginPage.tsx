@@ -9,15 +9,15 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  if (localStorage.getItem('maxSalonAdminToken')) return <Navigate to="/admin" replace />;
+  if (localStorage.getItem('veloraAdminToken')) return <Navigate to="/admin" replace />;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
     try {
       const result = await api.adminLogin(email, password);
-      localStorage.setItem('maxSalonAdminToken', result.token);
-      localStorage.setItem('maxSalonAdminName', result.name);
+      localStorage.setItem('veloraAdminToken', result.token);
+      localStorage.setItem('veloraAdminName', result.name);
       navigate('/admin');
     } catch (e) {
       setError((e as Error).message);
@@ -27,7 +27,7 @@ export default function AdminLoginPage() {
   return (
     <section className="admin-login-page">
       <form className="admin-login-card" onSubmit={submit}>
-        <img className="admin-login-logo" src={business.logoImage} alt="Max Salon logo" />
+        <img className="admin-login-logo" src={business.logoImage} alt="Velora Salon logo" />
         <span className="eyebrow">Staff access</span>
         <h1>Salon operations</h1>
         <p>Protected access for appointment and service management.</p>

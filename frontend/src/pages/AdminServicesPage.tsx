@@ -5,14 +5,16 @@ import type { ServiceItem } from '../types';
 const blank = { name: '', description: '', durationMinutes: 30, price: null as number | null, active: true };
 
 export default function AdminServicesPage() {
-  const token = localStorage.getItem('maxSalonAdminToken') || '';
+  const token = localStorage.getItem('veloraAdminToken') || '';
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [form, setForm] = useState(blank);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [error, setError] = useState('');
 
   const load = () => api.getAdminServices(token).then(setServices).catch((e: Error) => setError(e.message));
-  useEffect(load, [token]);
+  useEffect(() => {
+    load();
+  }, [token]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

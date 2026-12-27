@@ -5,8 +5,8 @@ export default function Layout() {
   return (
     <div className="app-shell">
       <header className="site-header">
-        <NavLink to="/" className="brand" aria-label="Max Salon home">
-          <img className="brand-logo" src={business.logoImage} alt="Max Salon logo" />
+        <NavLink to="/" end className="brand" aria-label="Velora Salon home">
+          <img className="brand-logo" src={business.logoImage} alt="Velora Salon logo" />
           <span>
             <strong>{business.name}</strong>
             <small>Booking & care</small>
@@ -26,19 +26,35 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="footer">
-        <div>
-          <strong>{business.name}</strong>
-          <p>{business.address}</p>
+        <div className="page-width footer-grid">
+          <div className="footer-brand">
+            <NavLink to="/" end className="brand" aria-label="Velora Salon home">
+              <img className="brand-logo" src={business.logoImage} alt="Velora Salon logo" />
+              <span>
+                <strong>{business.name}</strong>
+                <small>Booking & care</small>
+              </span>
+            </NavLink>
+            <p>{business.openingHours}</p>
+          </div>
+          <div className="footer-col">
+            <h3>Explore</h3>
+            <NavLink to="/services">Services</NavLink>
+            <NavLink to="/book">Book an appointment</NavLink>
+            <NavLink to="/booking">Find my booking</NavLink>
+            <NavLink to="/admin/login">Staff login</NavLink>
+          </div>
+          <div className="footer-col">
+            <h3>Contact</h3>
+            <a href={business.mapUrl} target="_blank" rel="noreferrer">{business.address}</a>
+            <a href={`tel:${business.phoneDisplay.replace(/\s/g, '')}`}>{business.phoneDisplay}</a>
+            <a href={`https://wa.me/${business.phoneE164}`} target="_blank" rel="noreferrer">WhatsApp</a>
+          </div>
         </div>
-        <div className="footer-actions">
-          <a href={`https://wa.me/${business.phoneE164}`} target="_blank" rel="noreferrer">WhatsApp</a>
-          <a href={business.mapUrl} target="_blank" rel="noreferrer">Directions</a>
-          <span>{business.phoneDisplay}</span>
+        <div className="page-width footer-bottom">
+          <span>© {new Date().getFullYear()} {business.name}</span>
+          <span className="prototype-note">Concept demo</span>
         </div>
-        <p className="prototype-note">
-          Portfolio / sales prototype — not an official Max Salon website yet. Service durations, staff records,
-          schedules and prices are demo configuration until confirmed by the business.
-        </p>
       </footer>
     </div>
   );

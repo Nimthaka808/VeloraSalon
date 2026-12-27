@@ -5,14 +5,16 @@ import type { StaffMember } from '../types';
 const blank = { name: '', title: 'Stylist', active: true };
 
 export default function AdminStaffPage() {
-  const token = localStorage.getItem('maxSalonAdminToken') || '';
+  const token = localStorage.getItem('veloraAdminToken') || '';
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [form, setForm] = useState(blank);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [error, setError] = useState('');
 
   const load = () => api.getAdminStaff(token).then(setStaff).catch((e: Error) => setError(e.message));
-  useEffect(load, [token]);
+  useEffect(() => {
+    load();
+  }, [token]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
