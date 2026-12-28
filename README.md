@@ -1,4 +1,4 @@
-# Velora Salon — Booking & Operations Platform
+﻿# Velora Salon - Booking & Operations Platform
 
 A full-stack salon appointment-booking and operations system built as a portfolio project. It models a real local-salon workflow: customers book online, and staff manage a single appointment queue from an admin dashboard.
 
@@ -9,9 +9,18 @@ A full-stack salon appointment-booking and operations system built as a portfoli
 Many local salons handle bookings through walk-ins, calls, and messages. That creates double-bookings, waiting, and manual schedule juggling.
 
 This project replaces that with:
-- customers picking a service, professional (or “any available”), date, and a real available time slot;
+- customers picking a service, professional (or "any available"), date, and a real available time slot;
 - backend slot generation + conflict checks before saving;
 - a staff/admin queue with a clear appointment lifecycle.
+
+## Screenshots
+
+![Home](docs/screenshots/01-home.png)
+![Booking slots](docs/screenshots/02-booking-slots.png)
+![Booking confirmed](docs/screenshots/03-booking-confirmed.png)
+![Email confirmation](docs/screenshots/04-email-confirmation.png)
+![Admin appointments](docs/screenshots/05-admin-appointments.png)
+![My booking](docs/screenshots/06-booking-lookup.png)
 
 ## Features
 
@@ -22,7 +31,7 @@ This project replaces that with:
 - Receive a booking reference (`VEL-...`)
 - Look up a booking with **reference + email**
 - Cancel a booking online while it is `BOOKED` or `CONFIRMED`
-- Email confirmation on booking and cancellation (via Brevo SMTP)
+- Email confirmation on booking and cancellation (via Brevo HTTPS API)
 
 **Admin**
 - Secure admin login (PBKDF2 password hashing + expiring server-side session tokens)
@@ -36,6 +45,7 @@ This project replaces that with:
 - **Frontend:** React 18, TypeScript, Vite, React Router
 - **Backend:** Java 17, Spring Boot 3 (Web, Data JPA, Validation, Mail)
 - **Database:** MySQL 8 (runtime), H2 (tests)
+- **Email:** Brevo transactional email API (HTTPS)
 - **Dev/ops:** Docker Compose, Nginx (frontend container), Maven wrapper, GitHub Actions CI
 
 ## How it works (key engineering points)
@@ -44,11 +54,11 @@ This project replaces that with:
 - **Double-booking protection:** the backend re-checks conflicts on submit and locks the staff schedule row (`SELECT ... FOR UPDATE`) during booking creation to serialize concurrent requests for the same staff/day.
 - **Auth:** admin credentials are seeded from environment variables (never committed). Passwords are PBKDF2-hashed; sessions are random tokens stored server-side with expiry.
 - **Rate limiting:** in-memory sliding-window limits on login/booking/lookup/cancel (suitable for a single-instance demo; a shared store like Redis would be used for multi-instance production).
-- **Safe snapshots:** appointments store service name/price/duration so history doesn’t change when catalogue items are edited.
+- **Safe snapshots:** appointments store service name/price/duration so history doesnâ€™t change when catalogue items are edited.
 
 ## Run locally
 
-### Option A — Docker Compose (recommended)
+### Option A â€” Docker Compose (recommended)
 
 Prerequisites: Docker Desktop.
 
@@ -60,7 +70,7 @@ Prerequisites: Docker Desktop.
    - `DB_PASSWORD` (any strong local password)
    - `VELORA_ADMIN_EMAIL`
    - `VELORA_ADMIN_PASSWORD` (use a strong password)
-   - Brevo SMTP values (`MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`) — see **Email confirmations** below
+   - Brevo values (`MAIL_API_KEY`, `MAIL_FROM`) â€” see **Email confirmations** below
 3. Start the app:
    ```powershell
    docker compose up --build
@@ -76,7 +86,7 @@ Published ports are bound to `127.0.0.1` by design; expose the app publicly thro
 
 The same `backend/Dockerfile` and `frontend/Dockerfile` can be deployed to a container platform (e.g. Railway) without Docker Compose: provision MySQL, build both Dockerfiles as separate services, set `PORT` (injected by the host), `BACKEND_UPSTREAM` on the frontend (the backend service's internal host:port), and `APP_ORIGINS`, `DB_*`, `VELORA_ADMIN_*`, `MAIL_*` on the backend. The frontend's Nginx templates substitute `PORT` and `BACKEND_UPSTREAM` at container startup, so `/api/**` is reverse-proxied to the backend internally.
 
-### Option B — Run without Docker
+### Option B â€” Run without Docker
 
 Prerequisites: Java 17+, Node.js 18+, MySQL 8+ running locally.
 
@@ -107,29 +117,26 @@ Prerequisites: Java 17+, Node.js 18+, MySQL 8+ running locally.
 
 > The admin account is seeded only the first time that email does not exist in the database. Changing the password env var later does not update an existing DB user.
 
-## Email confirmations (Brevo SMTP, required for the demo)
+## Email confirmations (Brevo API, required for the demo)
 
-Booking confirmation and cancellation emails are part of the booking flow, so Brevo SMTP must be configured before starting the backend.
+Booking confirmation and cancellation emails are part of the booking flow. The backend sends them via Brevo's transactional HTTPS API (port 443), which works on hosts that block outbound SMTP.
 
 1. Create a free [Brevo](https://www.brevo.com/) account.
-2. In Brevo, go to **SMTP & API** and create an SMTP key.
-3. Verify a sender address in Brevo (**Senders** -> verify a single sender).
+2. In Brevo, go to **SMTP & API â†’ API Keys** and generate a new API key (copy it once).
+3. Verify a sender address in Brevo (**Senders â†’ verify a single sender**).
 4. Set these values in `.env` (Docker) or your shell env (manual run):
 
 ```env
 MAIL_ENABLED=true
-MAIL_HOST=smtp-relay.brevo.com
-MAIL_PORT=587
-MAIL_USERNAME=your-brevo-login-email
-MAIL_PASSWORD=your-brevo-smtp-key
+MAIL_API_KEY=your-brevo-api-key
 MAIL_FROM=your-verified-sender@example.com
 MAIL_FROM_NAME=Velora Salon
 ```
 
 Notes:
-- `MAIL_USERNAME`/`MAIL_PASSWORD` are your Brevo SMTP credentials (not your Brevo account password).
-- `MAIL_FROM` must be a sender/address you’ve verified in Brevo.
-- The backend fails fast on startup if `MAIL_ENABLED=true` but the SMTP credentials are missing, so you won’t silently run without confirmations.
+- `MAIL_API_KEY` is a Brevo **API key** (not the SMTP key / not your account password).
+- `MAIL_FROM` must be a sender/address youâ€™ve verified in Brevo.
+- The backend fails fast on startup if `MAIL_ENABLED=true` but `MAIL_API_KEY` is missing, so you wonâ€™t silently run without confirmations.
 - Set `MAIL_ENABLED=false` only if you deliberately want to run without emails (e.g. offline testing); tests disable mail automatically.
 
 ## Tests / verification
@@ -181,3 +188,6 @@ frontend/   React + TypeScript SPA (public site + admin pages)
 
 - This is a portfolio demo, not a production deployment for a real business.
 - For a real multi-instance deployment, rate limiting/session storage should move to a shared store (e.g. Redis) and provider credentials should be managed as secrets.
+
+
+
